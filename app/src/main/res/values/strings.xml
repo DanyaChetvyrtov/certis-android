@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Certis</string>
+    <string name="analytics">Analytics</string>
+    <string name="transactions">Transactions</string>
+    <string name="categories">Categories</string>
+    <string name="planned_transactions">Planned transactions</string>
+    <string name="budget">Budget</string>
+    <string name="profile">Profile</string>
+    <string name="sign_in">Sign in</string>
+    <string name="navigate_back">Back</string>
+    <string name="data_pending">Data will appear after the app is connected to Certis API.</string>
+    <string name="sign_in_pending">Sign-in will be available after the app is connected to Certis API.</string>
+</resources>

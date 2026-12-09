@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analytics">Аналитика</string>
+    <string name="transactions">Операции</string>
+    <string name="categories">Категории</string>
+    <string name="planned_transactions">Планируемые операции</string>
+    <string name="budget">Бюджет</string>
+    <string name="profile">Профиль</string>
+    <string name="sign_in">Войти</string>
+    <string name="navigate_back">Назад</string>
+    <string name="data_pending">Данные появятся после подключения к Certis API.</string>
+    <string name="sign_in_pending">Вход станет доступен после подключения к Certis API.</string>
+</resources>

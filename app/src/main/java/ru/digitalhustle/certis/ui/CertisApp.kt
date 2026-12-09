@@ -1,0 +1,168 @@
+package ru.digitalhustle.certis.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import ru.digitalhustle.certis.R
+
+private enum class MainDestination(
+    val route: String,
+    @param:StringRes val title: Int,
+    val icon: ImageVector,
+) {
+    Analytics("analytics", R.string.analytics, Icons.Outlined.Home),
+    Transactions("transactions", R.string.transactions, Icons.AutoMirrored.Outlined.List),
+    Budget("budget", R.string.budget, Icons.Outlined.DateRange),
+    Profile("profile", R.string.profile, Icons.Outlined.Person),
+}
+
+private const val CategoriesRoute = "categories"
+private const val PlannedTransactionsRoute = "planned_transactions"
+private const val SignInRoute = "sign_in"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CertisApp() {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: MainDestination.Analytics.route
+    val currentTab = MainDestination.entries.firstOrNull { it.route == currentRoute }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher),
+                            contentDescription = null,
+                            modifier = Modifier.size(32.dp),
+                        )
+                        Text(stringResource(R.string.app_name))
+                    }
+                },
+                navigationIcon = {
+                    if (currentTab == null) {
+                        IconButton(onClick = { navController.navigateUp() }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(R.string.navigate_back),
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+        bottomBar = {
+            if (currentTab != null) {
+                NavigationBar {
+                    MainDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentTab == destination,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(destination.icon, contentDescription = null) },
+                            label = {
+                                Text(
+                                    text = stringResource(destination.title),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = MainDestination.Analytics.route,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(MainDestination.Analytics.route) {
+                SectionScreen(R.string.analytics)
+            }
+            composable(MainDestination.Transactions.route) {
+                SectionScreen(R.string.transactions) {
+                    SectionLink(R.string.categories) {
+                        navController.navigate(CategoriesRoute) { launchSingleTop = true }
+                    }
+                    SectionLink(R.string.planned_transactions) {
+                        navController.navigate(PlannedTransactionsRoute) { launchSingleTop = true }
+                    }
+                }
+            }
+            composable(MainDestination.Budget.route) {
+                SectionScreen(R.string.budget)
+            }
+            composable(MainDestination.Profile.route) {
+                SectionScreen(R.string.profile) {
+                    SectionLink(R.string.sign_in) {
+                        navController.navigate(SignInRoute) { launchSingleTop = true }
+                    }
+                }
+            }
+            composable(CategoriesRoute) {
+                SectionScreen(R.string.categories)
+            }
+            composable(PlannedTransactionsRoute) {
+                SectionScreen(R.string.planned_transactions)
+            }
+            composable(SignInRoute) {
+                SectionScreen(R.string.sign_in, R.string.sign_in_pending)
+            }
+        }
+    }
+}
