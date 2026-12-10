@@ -1,0 +1,130 @@
+package ru.digitalhustle.certis.transaction
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.Response
+import ru.digitalhustle.certis.network.CertisClient
+import ru.digitalhustle.certis.network.toJsonBody
+import java.io.IOException
+import java.math.BigDecimal
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.util.UUID
+
+internal class TransactionApi(private val client: CertisClient) {
+    fun transactions(filter: TransactionFilter, zone: ZoneId): TransactionPage =
+        client.execute("GET", TRANSACTIONS, query = filter.parameters(zone)) { response ->
+            parseTransactionPage(response.body?.string() ?: throw IOException("Empty transaction list"))
+        }
+
+    fun transfers(): List<Transfer> = client.execute("GET", TRANSFERS) { response ->
+        response.json().objects("transfers").map { item ->
+            Transfer(
+                id = item.uuid("id"),
+                sourceId = item.uuid("sourceAccountId"),
+                destinationId = item.uuid("destinationAccountId"),
+                reversalOf = item.optionalUuid("reversalOfTransferId"),
+                currency = item.text("currency"),
+                amount = item.text("amount").toBigDecimal(),
+                note = item.optionalText("note"),
+                occurredAt = OffsetDateTime.parse(item.text("occurredAt")),
+            )
+        }
+    }
+
+    fun accounts(): List<TransactionAccount> = client.execute("GET", ACCOUNTS) { response ->
+        response.json().objects("accounts").map(JsonObject::account)
+    }
+
+    fun save(draft: TransactionDialog.Edit, amount: BigDecimal) {
+        val body = transactionPayload(draft, amount).toString().toJsonBody()
+        val id = draft.transaction?.id
+        if (id == null) client.execute("POST", TRANSACTIONS, body)
+        else client.execute("PUT", "$TRANSACTIONS/$id", body)
+    }
+
+    fun delete(id: UUID) = client.execute("DELETE", "$TRANSACTIONS/$id")
+
+    fun createTransfer(draft: TransactionDialog.Move, amount: BigDecimal) {
+        val body = buildJsonObject {
+            put("sourceAccountId", checkNotNull(draft.sourceId).toString())
+            put("destinationAccountId", checkNotNull(draft.destinationId).toString())
+            put("amount", JsonPrimitive(amount))
+            put("note", draft.note.trim().takeIf(String::isNotEmpty))
+            put("occurredAt", draft.occurredAt.toString())
+        }.toString().toJsonBody()
+        client.execute("POST", TRANSFERS, body)
+    }
+
+    fun reverseTransfer(id: UUID, occurredAt: OffsetDateTime) {
+        val body = buildJsonObject { put("occurredAt", occurredAt.toString()) }.toString().toJsonBody()
+        client.execute("POST", "$TRANSFERS/$id/reversal", body)
+    }
+
+    fun createAccount(draft: TransactionDialog.Account, balance: BigDecimal): TransactionAccount {
+        val body = buildJsonObject {
+            put("name", draft.name.trim())
+            put("type", draft.type.name)
+            put("currency", draft.currency)
+            put("openingBalance", JsonPrimitive(balance))
+        }.toString().toJsonBody()
+        return client.execute("POST", ACCOUNTS, body) { it.json().account() }
+    }
+
+    private companion object {
+        const val TRANSACTIONS = "/api/v1/transactions"
+        const val TRANSFERS = "/api/v1/transfers"
+        const val ACCOUNTS = "/api/v1/accounts"
+    }
+}
+
+internal fun transactionPayload(draft: TransactionDialog.Edit, amount: BigDecimal): JsonObject =
+    buildJsonObject {
+        put("accountId", checkNotNull(draft.accountId).toString())
+        put("type", draft.type.name)
+        put("amount", JsonPrimitive(amount))
+        put("categoryId", draft.categoryId?.toString())
+        put("merchant", draft.merchant.trim().takeIf(String::isNotEmpty))
+        put("note", draft.note.trim().takeIf(String::isNotEmpty))
+        put("occurredAt", draft.occurredAt.toString())
+    }
+
+internal fun parseTransactionPage(body: String): TransactionPage {
+    val root = Json.parseToJsonElement(body).jsonObject
+    return TransactionPage(
+        items = root.objects("items").map { item ->
+            Transaction(
+                id = item.uuid("id"),
+                accountId = item.uuid("accountId"),
+                type = TransactionType.valueOf(item.text("type")),
+                amount = item.text("amount").toBigDecimal(),
+                categoryId = item.optionalUuid("categoryId"),
+                merchant = item.optionalText("merchant"),
+                note = item.optionalText("note"),
+                occurredAt = OffsetDateTime.parse(item.text("occurredAt")),
+                transferId = item.optionalUuid("transferId"),
+            )
+        },
+        totalPages = root.getValue("totalPages").jsonPrimitive.int,
+    )
+}
+
+private fun Response.json() =
+    Json.parseToJsonElement(body?.string() ?: throw IOException("Empty response")).jsonObject
+
+private fun JsonObject.account() =
+    TransactionAccount(uuid("id"), text("name"), text("currency"), closed = optionalText("closedAt") != null)
+
+private fun JsonObject.objects(name: String) = getValue(name).jsonArray.map { it.jsonObject }
+private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
+private fun JsonObject.uuid(name: String) = UUID.fromString(text(name))
+private fun JsonObject.optionalText(name: String) = get(name)?.jsonPrimitive?.contentOrNull
+private fun JsonObject.optionalUuid(name: String) = optionalText(name)?.let(UUID::fromString)
