@@ -13,6 +13,13 @@ require(apiOrigin.scheme == "https" && apiOrigin.host != null && apiOrigin.userI
     apiOrigin.path in listOf("", "/") && apiOrigin.query == null && apiOrigin.fragment == null
 ) { "certisApiOrigin must be an HTTPS origin" }
 
+val debugApiOrigin = URI(providers.gradleProperty("certisDebugApiOrigin")
+    .getOrElse(apiOrigin.toASCIIString()))
+require(debugApiOrigin.scheme in listOf("http", "https") && debugApiOrigin.host != null &&
+    debugApiOrigin.userInfo == null && debugApiOrigin.path in listOf("", "/") &&
+    debugApiOrigin.query == null && debugApiOrigin.fragment == null
+) { "certisDebugApiOrigin must be an HTTP or HTTPS origin" }
+
 android {
     namespace = "ru.digitalhustle.certis"
     compileSdk = 36
@@ -24,6 +31,14 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "CERTIS_API_ORIGIN", "\"${apiOrigin.toASCIIString()}\"")
+        manifestPlaceholders["usesCleartextTraffic"] = "false"
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "CERTIS_API_ORIGIN", "\"${debugApiOrigin.toASCIIString()}\"")
+            manifestPlaceholders["usesCleartextTraffic"] = (debugApiOrigin.scheme == "http").toString()
+        }
     }
 
     compileOptions {
@@ -53,4 +68,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
 }

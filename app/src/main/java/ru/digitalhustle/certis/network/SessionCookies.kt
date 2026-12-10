@@ -1,4 +1,4 @@
-package ru.digitalhustle.certis.account
+package ru.digitalhustle.certis.network
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -33,7 +33,7 @@ internal class SessionCookies(context: Context, private val origin: HttpUrl) : C
             it.hostOnly && it.domain == origin.host && it.httpOnly &&
                 when (it.name) {
                     "access_token" -> it.path == "/"
-                    "refresh_token" -> it.path == "/api/v1/auth"
+                    "refresh_token" -> it.path == AUTH_PATH
                     else -> false
                 }
         }

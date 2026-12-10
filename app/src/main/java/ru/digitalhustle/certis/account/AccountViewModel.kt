@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.digitalhustle.certis.R
+import ru.digitalhustle.certis.network.CertisClient
+import ru.digitalhustle.certis.network.HttpFailure
+import ru.digitalhustle.certis.network.SessionExpired
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -33,7 +36,8 @@ internal data class AccountState(
 )
 
 internal class AccountViewModel(application: Application) : AndroidViewModel(application) {
-    private val api = AccountApi(application)
+    val client = CertisClient(application)
+    private val api = AccountApi(client)
     private val resolver = application.contentResolver
     private val mutableState = MutableStateFlow(AccountState())
     val state = mutableState.asStateFlow()
@@ -70,7 +74,7 @@ internal class AccountViewModel(application: Application) : AndroidViewModel(app
     }
 
     fun logout() = runRequest {
-        withContext(Dispatchers.IO) { api.logout() }
+        withContext(Dispatchers.IO) { client.logout() }
         mutableState.value = AccountState(status = AccountStatus.Guest)
     }
 
@@ -104,9 +108,16 @@ internal class AccountViewModel(application: Application) : AndroidViewModel(app
         mutableState.update { it.copy(profile = profile.copy(hasPhoto = false), photo = null) }
     }
 
+    fun onSessionExpired() {
+        mutableState.value = AccountState(
+            status = AccountStatus.Guest,
+            message = R.string.auth_expired,
+        )
+    }
+
     private suspend fun loadAccount() {
         val account = withContext(Dispatchers.IO) {
-            if (!api.hasSession()) return@withContext AccountState(status = AccountStatus.Guest)
+            if (!client.hasSession()) return@withContext AccountState(status = AccountStatus.Guest)
             val profile = api.profile()
             val photo = if (profile?.hasPhoto == true) {
                 try {
@@ -131,10 +142,7 @@ internal class AccountViewModel(application: Application) : AndroidViewModel(app
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SessionExpired) {
-                mutableState.value = AccountState(
-                    status = AccountStatus.Guest,
-                    message = R.string.auth_expired,
-                )
+                onSessionExpired()
             } catch (failure: HttpFailure) {
                 showMessage(when (failure.status) {
                     400, 422 -> R.string.account_invalid_request
