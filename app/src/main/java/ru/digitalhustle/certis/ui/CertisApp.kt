@@ -32,6 +32,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ru.digitalhustle.certis.account.AccountScreen
+import ru.digitalhustle.certis.account.AccountStatus
+import ru.digitalhustle.certis.account.AccountViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -52,11 +56,17 @@ private enum class MainDestination(
 
 private const val CategoriesRoute = "categories"
 private const val PlannedTransactionsRoute = "planned_transactions"
-private const val SignInRoute = "sign_in"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CertisApp() {
+internal fun CertisApp(account: AccountViewModel) {
+    val accountState by account.state.collectAsStateWithLifecycle()
+    if (accountState.status != AccountStatus.SignedIn) {
+        Scaffold { padding ->
+            AccountScreen(accountState, account, Modifier.padding(padding))
+        }
+        return
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: MainDestination.Analytics.route
@@ -148,20 +158,13 @@ fun CertisApp() {
                 SectionScreen(R.string.budget)
             }
             composable(MainDestination.Profile.route) {
-                SectionScreen(R.string.profile) {
-                    SectionLink(R.string.sign_in) {
-                        navController.navigate(SignInRoute) { launchSingleTop = true }
-                    }
-                }
+                AccountScreen(accountState, account)
             }
             composable(CategoriesRoute) {
                 SectionScreen(R.string.categories)
             }
             composable(PlannedTransactionsRoute) {
                 SectionScreen(R.string.planned_transactions)
-            }
-            composable(SignInRoute) {
-                SectionScreen(R.string.sign_in, R.string.sign_in_pending)
             }
         }
     }

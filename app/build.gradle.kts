@@ -1,10 +1,17 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+val apiOrigin = URI(providers.gradleProperty("certisApiOrigin")
+    .getOrElse("https://certis.digital-hustle.ru"))
+require(apiOrigin.scheme == "https" && apiOrigin.host != null && apiOrigin.userInfo == null &&
+    apiOrigin.path in listOf("", "/") && apiOrigin.query == null && apiOrigin.fragment == null
+) { "certisApiOrigin must be an HTTPS origin" }
 
 android {
     namespace = "ru.digitalhustle.certis"
@@ -16,6 +23,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "CERTIS_API_ORIGIN", "\"${apiOrigin.toASCIIString()}\"")
     }
 
     compileOptions {
@@ -25,6 +33,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -41,4 +50,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.okhttp)
 }

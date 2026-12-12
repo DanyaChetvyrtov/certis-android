@@ -18,6 +18,6 @@ On Windows, run `gradlew.bat :app:assembleDebug :app:lintDebug`.
 
 ## Project structure
 
-The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. Transactions links to Categories and Planned transactions. Profile links to Sign in.
+The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. Transactions links to Categories and Planned transactions. Sign in or create an account to open the main app. The Profile tab lets you create or edit profile details, select a preferred currency, manage your photo, and sign out.
 
-The starter screens are placeholders for the Certis API integration. The app follows the device language (English or Russian) and light or dark theme.
+The Android client uses the Certis API at `https://certis.digital-hustle.ru` by default. To use another deployment, build with `-PcertisApiOrigin=https://your-host`. Authentication uses the API’s session cookies. The remaining finance screens are placeholders. The app follows the device language (English or Russian) and light or dark theme.
