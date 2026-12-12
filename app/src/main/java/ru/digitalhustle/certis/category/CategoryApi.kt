@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.json.JSONObject
 import ru.digitalhustle.certis.network.CertisClient
+import ru.digitalhustle.certis.network.HttpFailure
 import ru.digitalhustle.certis.network.toJsonBody
 import java.io.IOException
 import java.math.BigDecimal
@@ -30,6 +31,13 @@ internal data class Category(
     val count: Int,
     val amount: BigDecimal,
     val share: BigDecimal,
+)
+
+internal data class CategoryOption(
+    val id: UUID,
+    val name: String,
+    val type: CategoryType,
+    val archived: Boolean = false,
 )
 
 internal data class CategoryDraft(
@@ -104,6 +112,34 @@ internal class CategoryApi(private val client: CertisClient) {
         ),
     ) { response ->
         CategoryPage.fromJson(response.body?.string() ?: throw IOException("Empty categories response"))
+    }
+
+    fun options(type: CategoryType): List<CategoryOption> =
+        client.execute("GET", "$PATH/options", query = mapOf("type" to type.name)) { response ->
+            val json = Json.parseToJsonElement(response.body?.string() ?: throw IOException("Empty categories response"))
+            json.jsonObject.getValue("categoryOptions").jsonArray.map { element ->
+                val item = element.jsonObject
+                CategoryOption(
+                    UUID.fromString(item.getValue("id").jsonPrimitive.content),
+                    item.getValue("name").jsonPrimitive.content,
+                    type,
+                )
+            }
+        }
+
+    fun option(id: UUID): CategoryOption? = try {
+        client.execute("GET", "$PATH/$id") { response ->
+            val json = Json.parseToJsonElement(response.body?.string() ?: throw IOException("Empty category response"))
+            val item = json.jsonObject
+            CategoryOption(
+                id = id,
+                name = item.getValue("name").jsonPrimitive.content,
+                type = CategoryType.valueOf(item.getValue("type").jsonPrimitive.content),
+                archived = item["archivedAt"]?.jsonPrimitive?.contentOrNull != null,
+            )
+        }
+    } catch (failure: HttpFailure) {
+        if (failure.status == 404) null else throw failure
     }
 
     fun save(draft: CategoryDraft) {

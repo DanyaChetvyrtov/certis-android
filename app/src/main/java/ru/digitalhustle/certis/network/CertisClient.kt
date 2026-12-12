@@ -94,7 +94,9 @@ internal class CertisClient(context: Context) {
 internal const val AUTH_PATH = "/api/v1/auth"
 private val Json = "application/json; charset=utf-8".toMediaType()
 
-internal fun JSONObject.toJsonBody(): RequestBody = toString().toRequestBody(Json)
+internal fun JSONObject.toJsonBody(): RequestBody = toString().toJsonBody()
+
+internal fun String.toJsonBody(): RequestBody = toRequestBody(Json)
 
 internal fun Response.readJson(): JSONObject =
     JSONObject(body?.string() ?: throw IOException("Empty response"))

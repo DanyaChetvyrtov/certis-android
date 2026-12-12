@@ -48,6 +48,9 @@ import ru.digitalhustle.certis.R
 import ru.digitalhustle.certis.category.CategoriesScreen
 import ru.digitalhustle.certis.category.CategoriesViewModel
 import ru.digitalhustle.certis.category.CategoryApi
+import ru.digitalhustle.certis.transaction.TransactionApi
+import ru.digitalhustle.certis.transaction.TransactionsScreen
+import ru.digitalhustle.certis.transaction.TransactionsViewModel
 
 private enum class MainDestination(
     val route: String,
@@ -151,14 +154,21 @@ internal fun CertisApp(account: AccountViewModel) {
                 SectionScreen(R.string.analytics)
             }
             composable(MainDestination.Transactions.route) {
-                SectionScreen(R.string.transactions) {
-                    SectionLink(R.string.categories) {
-                        navController.navigate(CategoriesRoute) { launchSingleTop = true }
+                val model: TransactionsViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        TransactionsViewModel(
+                            api = TransactionApi(account.client),
+                            categoryApi = CategoryApi(account.client),
+                            onSessionExpired = account::onSessionExpired,
+                        )
                     }
-                    SectionLink(R.string.planned_transactions) {
-                        navController.navigate(PlannedTransactionsRoute) { launchSingleTop = true }
-                    }
-                }
+                })
+                TransactionsScreen(
+                    model,
+                    preferredCurrency = accountState.profile?.details?.currency ?: "RUB",
+                    onCategories = { navController.navigate(CategoriesRoute) { launchSingleTop = true } },
+                    onPlanned = { navController.navigate(PlannedTransactionsRoute) { launchSingleTop = true } },
+                )
             }
             composable(MainDestination.Budget.route) {
                 SectionScreen(R.string.budget)
