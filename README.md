@@ -18,6 +18,10 @@ On Windows, run `gradlew.bat :app:assembleDebug :app:lintDebug`.
 
 ## Project structure
 
-The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. Transactions links to Categories and Planned transactions. Sign in or create an account to open the main app. The Profile tab lets you create or edit profile details, select a preferred currency, manage your photo, and sign out.
+The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. From Transactions, open Categories to manage income and expense categories, archive or restore them, and see monthly totals by currency. The Transactions screen also links to Planned transactions. Sign in or create an account to open the main app. The Profile tab lets you create or edit profile details, select a preferred currency, manage your photo, and sign out.
 
-The Android client uses the Certis API at `https://certis.digital-hustle.ru` by default. To use another deployment, build with `-PcertisApiOrigin=https://your-host`. Authentication uses the API’s session cookies. The remaining finance screens are placeholders. The app follows the device language (English or Russian) and light or dark theme.
+Release builds use the Certis API at `https://certis.digital-hustle.ru` by default. To use another deployment, build with `-PcertisApiOrigin=https://your-host`.
+
+Debug builds use `certisDebugApiOrigin` from `gradle.properties`, currently `http://192.168.0.106:8080`. Change this property or override it with `-PcertisDebugApiOrigin=http://your-host:8080` for another local server, then rebuild the app. HTTP is enabled for debug builds when this address uses HTTP. Without this property, debug builds use `certisApiOrigin`.
+
+Authentication uses the API’s session cookies. The remaining finance screens are placeholders. The app follows the device language (English or Russian) and light or dark theme.

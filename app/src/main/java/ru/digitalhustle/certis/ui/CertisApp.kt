@@ -33,6 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import ru.digitalhustle.certis.account.AccountScreen
 import ru.digitalhustle.certis.account.AccountStatus
 import ru.digitalhustle.certis.account.AccountViewModel
@@ -42,6 +45,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ru.digitalhustle.certis.R
+import ru.digitalhustle.certis.category.CategoriesScreen
+import ru.digitalhustle.certis.category.CategoriesViewModel
+import ru.digitalhustle.certis.category.CategoryApi
 
 private enum class MainDestination(
     val route: String,
@@ -161,7 +167,16 @@ internal fun CertisApp(account: AccountViewModel) {
                 AccountScreen(accountState, account)
             }
             composable(CategoriesRoute) {
-                SectionScreen(R.string.categories)
+                val model: CategoriesViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        CategoriesViewModel(
+                            api = CategoryApi(account.client),
+                            currency = accountState.profile?.details?.currency ?: "RUB",
+                            onSessionExpired = account::onSessionExpired,
+                        )
+                    }
+                })
+                CategoriesScreen(model)
             }
             composable(PlannedTransactionsRoute) {
                 SectionScreen(R.string.planned_transactions)
