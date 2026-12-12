@@ -156,4 +156,26 @@
     <string name="tx_missing">The selected item is no longer available. Refresh the activity and try again.</string>
     <string name="tx_conflict">The operation conflicts with the current account, category, or transfer state. Refresh and try again.</string>
     <string name="tx_refresh">Refresh</string>
+
+    <string name="analytics_cash_flow">Cash flow</string>
+    <string name="analytics_category_trend">Category spending over time</string>
+    <string name="analytics_category_spending">Spending by category</string>
+    <string name="analytics_income">Income</string>
+    <string name="analytics_expenses">Expenses</string>
+    <string name="analytics_net">Net cash flow</string>
+    <string name="analytics_compare">Previous period</string>
+    <string name="analytics_compare_failed">Could not load the previous period.</string>
+    <string name="analytics_prior_series">%1$s · previous period</string>
+    <string name="analytics_period">Period · %1$s</string>
+    <string name="analytics_day">Day</string>
+    <string name="analytics_week">Week</string>
+    <string name="analytics_month">Month</string>
+    <string name="analytics_six_months">6 months</string>
+    <string name="analytics_year">Year</string>
+    <string name="analytics_other">Other</string>
+    <string name="analytics_previous_point">Previous chart point</string>
+    <string name="analytics_next_point">Next chart point</string>
+    <string name="analytics_slice">%1$s · %2$s</string>
+    <string name="analytics_load_failed">Could not load this chart.</string>
+    <string name="analytics_empty">No activity for the selected period and currency.</string>
 </resources>

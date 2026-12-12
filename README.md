@@ -18,7 +18,7 @@ On Windows, run `gradlew.bat :app:assembleDebug :app:lintDebug`.
 
 ## Project structure
 
-The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. From Transactions, open Categories to manage income and expense categories, archive or restore them, and see monthly totals by currency. The Transactions screen also links to Planned transactions. Sign in or create an account to open the main app. The Profile tab lets you create or edit profile details, select a preferred currency, manage your photo, and sign out.
+The single `app` module contains the Compose theme, navigation and starter screens. Analytics, Transactions, Budget and Profile are available from the bottom navigation. Analytics shows cash flow with optional previous-period comparison, stacked monthly spending, and a category breakdown for the selected currency. From Transactions, open Categories to manage income and expense categories, archive or restore them, and see monthly totals by currency. The Transactions screen also links to Planned transactions. Sign in or create an account to open the main app. The Profile tab lets you create or edit profile details, select a preferred currency, manage your photo, and sign out.
 
 Release builds use the Certis API at `https://certis.digital-hustle.ru` by default. To use another deployment, build with `-PcertisApiOrigin=https://your-host`.
 
