@@ -7,8 +7,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val apiOrigin = URI(providers.gradleProperty("certisApiOrigin")
-    .getOrElse("https://certis.digital-hustle.ru"))
+//val apiOrigin = URI(providers.gradleProperty("certisApiOrigin")
+//    .getOrElse("https://certis.digital-hustle.ru"))
+
+val apiOrigin = URI("https://certis.digital-hustle.ru")
 require(apiOrigin.scheme == "https" && apiOrigin.host != null && apiOrigin.userInfo == null &&
     apiOrigin.path in listOf("", "/") && apiOrigin.query == null && apiOrigin.fragment == null
 ) { "certisApiOrigin must be an HTTPS origin" }
