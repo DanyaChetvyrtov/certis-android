@@ -101,7 +101,7 @@ internal data class CategoryPage(val categories: List<Category>, val totalPages:
 }
 
 internal class CategoryApi(private val client: CertisClient) {
-    fun list(query: CategoryQuery): CategoryPage = client.execute(
+    fun list(query: CategoryQuery, size: Int = 20): CategoryPage = client.execute(
         "GET",
         PATH,
         query = mapOf(
@@ -109,7 +109,7 @@ internal class CategoryApi(private val client: CertisClient) {
             "currency" to query.currency,
             "sort" to query.sort.name,
             "page" to query.page.toString(),
-            "size" to "20",
+            "size" to size.toString(),
         ),
     ) { response ->
         CategoryPage.fromJson(response.body?.string() ?: throw IOException("Empty categories response"))

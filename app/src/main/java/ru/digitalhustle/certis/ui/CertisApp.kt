@@ -41,6 +41,9 @@ import ru.digitalhustle.certis.R
 import ru.digitalhustle.certis.analytics.AnalyticsApi
 import ru.digitalhustle.certis.analytics.AnalyticsScreen
 import ru.digitalhustle.certis.analytics.AnalyticsViewModel
+import ru.digitalhustle.certis.budget.BudgetApi
+import ru.digitalhustle.certis.budget.BudgetScreen
+import ru.digitalhustle.certis.budget.BudgetViewModel
 import ru.digitalhustle.certis.category.CategoriesScreen
 import ru.digitalhustle.certis.category.CategoriesViewModel
 import ru.digitalhustle.certis.category.CategoryApi
@@ -172,7 +175,17 @@ internal fun CertisApp(
                 )
             }
             composable(MainDestination.Budget.route) {
-                SectionScreen(R.string.budget)
+                val model: BudgetViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        BudgetViewModel(
+                            api = BudgetApi(account.client),
+                            categoryApi = CategoryApi(account.client),
+                            currency = accountState.profile?.details?.currency ?: "RUB",
+                            onSessionExpired = account::onSessionExpired,
+                        )
+                    }
+                })
+                BudgetScreen(model)
             }
             composable(MainDestination.Goals.route) {
                 val model: GoalsViewModel = viewModel(factory = viewModelFactory {
