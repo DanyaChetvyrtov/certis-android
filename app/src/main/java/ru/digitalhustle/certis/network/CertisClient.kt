@@ -54,6 +54,7 @@ internal class CertisClient(context: Context) {
         query: Map<String, String> = emptyMap(),
         authenticated: Boolean = true,
         accept: String = "application/json",
+        headers: Map<String, String> = emptyMap(),
         read: (Response) -> T,
     ): T {
         val urlBuilder = origin.newBuilder().encodedPath(path)
@@ -61,6 +62,7 @@ internal class CertisClient(context: Context) {
         val request = Request.Builder()
             .url(urlBuilder.build())
             .header("Accept", accept)
+            .apply { headers.forEach { (name, value) -> header(name, value) } }
             .method(method, body ?: if (method == "POST") EmptyBody else null)
             .build()
 

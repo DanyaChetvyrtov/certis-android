@@ -186,7 +186,13 @@ private fun Response.json() =
     Json.parseToJsonElement(body?.string() ?: throw IOException("Empty response")).jsonObject
 
 private fun JsonObject.account() =
-    TransactionAccount(uuid("id"), text("name"), text("currency"), closed = optionalText("closedAt") != null)
+    TransactionAccount(
+        id = uuid("id"),
+        name = text("name"),
+        currency = text("currency"),
+        closed = optionalText("closedAt") != null,
+        balance = optionalText("balance")?.toBigDecimal(),
+    )
 
 private fun JsonObject.objects(name: String) = getValue(name).jsonArray.map { it.jsonObject }
 private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
