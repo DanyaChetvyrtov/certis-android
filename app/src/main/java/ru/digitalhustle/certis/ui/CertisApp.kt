@@ -180,6 +180,7 @@ internal fun CertisApp(
                     initializer {
                         CategoriesViewModel(
                             api = CategoryApi(account.client),
+                            transactions = TransactionApi(account.client),
                             currency = accountState.profile?.details?.currency ?: "RUB",
                             onSessionExpired = account::onSessionExpired,
                         )
