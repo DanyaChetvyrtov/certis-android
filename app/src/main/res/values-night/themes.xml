@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Certis" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D1928</item>
+    <style name="Theme.Certis" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#111C26</item>
     </style>
 </resources>

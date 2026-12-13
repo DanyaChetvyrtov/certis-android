@@ -1,5 +1,6 @@
 package ru.digitalhustle.certis.transaction
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,14 +11,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.AccountBox
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,19 +53,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.digitalhustle.certis.R
 import ru.digitalhustle.certis.category.CategoryOption
+import ru.digitalhustle.certis.ui.CertisTitle
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -70,50 +103,65 @@ internal fun TransactionsScreen(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.Top,
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.transactions),
-                        style = MaterialTheme.typography.headlineLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onCategories, enabled = enabled) {
-                            Text(stringResource(R.string.categories))
-                        }
-                        TextButton(onClick = onPlanned, enabled = enabled) {
-                            Text(stringResource(R.string.planned_transactions))
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = !transferTab,
-                            onClick = { model.selectTab(TransactionsTab.Transactions) },
-                            label = { Text(stringResource(R.string.tx_activity)) },
-                            enabled = enabled,
-                        )
-                        FilterChip(
-                            selected = transferTab,
-                            onClick = { model.selectTab(TransactionsTab.Transfers) },
-                            label = { Text(stringResource(R.string.tx_transfers)) },
-                            enabled = enabled,
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CertisTitle(R.string.transactions, Modifier.weight(1f))
+                        TransactionActions(
+                            enabled,
+                            onCategories,
+                            onPlanned,
+                            onAccount = { model.addAccount(preferredCurrency) },
+                            onRefresh = model::refresh,
                         )
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (transferTab) {
-                            Button(onClick = model::addTransfer, enabled = enabled && state.accounts.hasTransferPair()) {
-                                Text(stringResource(R.string.tx_add_transfer))
+                    val hasAccount = state.accounts.any { !it.closed }
+                    val action = when {
+                        !hasAccount -> R.string.tx_add_account
+                        transferTab -> R.string.tx_add_transfer
+                        else -> R.string.tx_add
+                    }
+                    Button(
+                        onClick = {
+                            when {
+                                !hasAccount -> model.addAccount(preferredCurrency)
+                                transferTab -> model.addTransfer()
+                                else -> model.addTransaction()
                             }
-                        } else {
-                            Button(onClick = model::addTransaction, enabled = enabled && state.accounts.any { !it.closed }) {
-                                Text(stringResource(R.string.tx_add))
-                            }
-                        }
-                        OutlinedButton(onClick = { model.addAccount(preferredCurrency) }, enabled = enabled) {
-                            Text(stringResource(R.string.tx_add_account))
+                        },
+                        enabled = enabled && (!hasAccount || !transferTab || state.accounts.hasTransferPair()),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.Add, null, Modifier.padding(end = 4.dp).size(20.dp))
+                        Text(stringResource(action))
+                    }
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        TransactionsTab.entries.forEachIndexed { index, tab ->
+                            SegmentedButton(
+                                selected = state.tab == tab,
+                                onClick = { model.selectTab(tab) },
+                                enabled = enabled,
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index, TransactionsTab.entries.size, MaterialTheme.shapes.medium,
+                                ),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    activeBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                                icon = {},
+                                label = { Text(stringResource(if (tab == TransactionsTab.Transactions) R.string.tx_activity else R.string.tx_transfers)) },
+                            )
                         }
                     }
                     if (!state.busy && state.error == null) {
@@ -124,9 +172,6 @@ internal fun TransactionsScreen(
                         }
                     }
                     TransactionFilters(state, locale, model::changeFilter)
-                    TextButton(onClick = model::refresh, enabled = enabled) {
-                        Text(stringResource(R.string.tx_refresh))
-                    }
                 }
             }
 
@@ -150,7 +195,7 @@ internal fun TransactionsScreen(
                 if (state.transfers != null && visible.isEmpty() && enabled) {
                     item { Text(stringResource(R.string.tx_no_transfers)) }
                 }
-                items(visible, key = { "transfer-${it.id}" }) { transfer ->
+                activityGroups(visible, Transfer::occurredAt, zone, locale, { "transfer-${it.id}" }) { transfer ->
                     TransferRow(
                         transfer = transfer,
                         source = accounts[transfer.sourceId],
@@ -166,7 +211,7 @@ internal fun TransactionsScreen(
                 if (page?.items?.isEmpty() == true && enabled) {
                     item { Text(stringResource(R.string.tx_empty)) }
                 }
-                items(page?.items.orEmpty(), key = { it.id.toString() }) { transaction ->
+                activityGroups(page?.items.orEmpty(), Transaction::occurredAt, zone, locale, { it.id.toString() }) { transaction ->
                     TransactionRow(
                         transaction = transaction,
                         account = accounts[transaction.accountId],
@@ -204,6 +249,71 @@ internal fun TransactionsScreen(
 }
 
 @Composable
+private fun TransactionActions(
+    enabled: Boolean,
+    onCategories: () -> Unit,
+    onPlanned: () -> Unit,
+    onAccount: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = enabled) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.tx_actions))
+        }
+        DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+            listOf(
+                R.string.categories to onCategories,
+                R.string.planned_transactions to onPlanned,
+                R.string.tx_add_account to onAccount,
+                R.string.tx_refresh to onRefresh,
+            ).forEach { (label, action) ->
+                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                    expanded = false
+                    action()
+                })
+            }
+        }
+    }
+}
+
+private fun <T> LazyListScope.activityGroups(
+    activity: List<T>,
+    timestamp: (T) -> OffsetDateTime,
+    zone: ZoneId,
+    locale: Locale,
+    key: (T) -> String,
+    row: @Composable (T) -> Unit,
+) {
+    val dateFormatter = DateTimeFormatter.ofPattern("d MMMM", locale)
+    activity.groupBy { timestamp(it).atZoneSameInstant(zone).toLocalDate() }.forEach { (date, entries) ->
+        item(key = "day-$date") {
+            val label = if (date.year == LocalDate.now(zone).year) date.format(dateFormatter)
+                else date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp).semantics { heading() },
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        itemsIndexed(entries, key = { _, entry -> key(entry) }) { index, entry ->
+            val top = if (index == 0) 20.dp else 0.dp
+            val bottom = if (index == entries.lastIndex) 20.dp else 0.dp
+            Surface(
+                shape = RoundedCornerShape(
+                    topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom,
+                ),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (index > 0) HorizontalDivider(
+                        Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    row(entry)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TransactionFilters(
     state: TransactionsState,
     locale: Locale,
@@ -220,6 +330,7 @@ private fun TransactionFilters(
             selected = filter.month,
             options = listOf(null to stringResource(R.string.tx_all_time)) + months,
             enabled = enabled,
+            compact = true,
         ) { onChange(filter.copy(month = it, page = 0)) }
         TransactionPicker(
             title = stringResource(R.string.tx_account),
@@ -227,6 +338,7 @@ private fun TransactionFilters(
             options = listOf(null to stringResource(R.string.tx_all_accounts)) +
                 state.accounts.map { it.id to accountLabel(it) },
             enabled = enabled,
+            compact = true,
         ) { onChange(filter.copy(accountId = it, page = 0)) }
         if (state.tab == TransactionsTab.Transactions) {
             TransactionPicker(
@@ -235,6 +347,7 @@ private fun TransactionFilters(
                 options = listOf(null to stringResource(R.string.tx_all_types)) +
                     TransactionType.entries.map { it to transactionTypeLabel(it) },
                 enabled = enabled,
+                compact = true,
             ) { onChange(filter.copy(type = it, categoryId = null, page = 0)) }
             TransactionPicker(
                 title = stringResource(R.string.tx_category),
@@ -243,6 +356,7 @@ private fun TransactionFilters(
                     state.categories.values.filter { filter.type == null || it.type.name == filter.type.name }
                         .sortedBy { it.name.lowercase(locale) }.map { it.id to categoryLabel(it) },
                 enabled = enabled,
+                compact = true,
             ) { onChange(filter.copy(categoryId = it, page = 0)) }
         }
     }
@@ -265,27 +379,65 @@ private fun TransactionRow(
     } else {
         transactionTypeLabel(transaction.type)
     }
-    val amount = if (incoming) transaction.amount else transaction.amount.negate()
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(type, style = MaterialTheme.typography.labelLarge)
-            Text(transactionMoney(amount, account?.currency, locale), style = MaterialTheme.typography.titleLarge)
-            Text(account?.let { accountLabel(it) } ?: stringResource(R.string.tx_unknown_account))
-            if (!transferPosting) {
-                Text(category?.let { categoryLabel(it) } ?: stringResource(
-                    if (transaction.categoryId == null) R.string.tx_uncategorized else R.string.tx_unknown_category,
-                ))
-            }
-            Text(transactionDateTime(transaction.occurredAt, locale), style = MaterialTheme.typography.bodySmall)
-            transaction.merchant?.let { Text(it) }
-            transaction.note?.let { Text(it) }
-            if (!transferPosting) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = onEdit, enabled = enabled) { Text(stringResource(R.string.category_edit)) }
-                    TextButton(onClick = onDelete, enabled = enabled) { Text(stringResource(R.string.account_delete)) }
+    val categoryName = category?.let { categoryLabel(it) } ?: stringResource(
+        if (transaction.categoryId == null) R.string.tx_uncategorized else R.string.tx_unknown_category,
+    )
+    val accountName = account?.name ?: stringResource(R.string.tx_unknown_account)
+    val title = if (transferPosting) stringResource(R.string.tx_transfer) else transaction.merchant ?: category?.name ?: type
+    val amount = transactionMoney(if (incoming) transaction.amount else transaction.amount.negate(), account?.currency, locale)
+        .let { if (incoming) "+$it" else it }
+    val icon = if (transferPosting) painterResource(R.drawable.nav_transfers) else categoryPainter(category?.icon)
+    val colors = MaterialTheme.colorScheme
+    val badge = when {
+        transferPosting -> colors.secondaryContainer to colors.onSecondaryContainer
+        incoming || category?.icon in listOf("utensils", "shopping-cart", "home") ->
+            colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.errorContainer to colors.onErrorContainer
+    }
+    var details by rememberSaveable { mutableStateOf(false) }
+    ActivityRow(
+        title = title,
+        subtitle = if (!transferPosting && categoryName == title) accountName else
+            stringResource(R.string.tx_labeled_value, accountName, if (transferPosting) type else categoryName),
+        amount = amount,
+        amountColor = if (incoming) colors.primary else colors.error,
+        icon = icon,
+        badge = badge,
+        enabled = enabled,
+        onClick = { details = true },
+    )
+    if (details) {
+        AlertDialog(
+            onDismissRequest = { details = false },
+            title = { Text(title) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(amount, style = MaterialTheme.typography.titleLarge)
+                    Text(type)
+                    Text(account?.let { accountLabel(it) } ?: accountName)
+                    if (!transferPosting) Text(categoryName)
+                    Text(transactionDateTime(transaction.occurredAt, locale))
+                    transaction.note?.let { Text(it) }
                 }
-            }
-        }
+            },
+            confirmButton = {
+                if (transferPosting) {
+                    TextButton(onClick = { details = false }) { Text(stringResource(R.string.tx_close_details)) }
+                } else {
+                    TextButton(onClick = { details = false; onEdit() }, enabled = enabled) {
+                        Text(stringResource(R.string.category_edit))
+                    }
+                }
+            },
+            dismissButton = if (transferPosting) null else ({
+                TextButton(onClick = { details = false; onDelete() }, enabled = enabled) {
+                    Text(stringResource(R.string.account_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }),
+        )
     }
 }
 
@@ -299,27 +451,99 @@ private fun TransferRow(
     enabled: Boolean,
     onReverse: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(
-                    R.string.tx_transfer_route,
-                    source?.name ?: stringResource(R.string.tx_unknown_account),
-                    destination?.name ?: stringResource(R.string.tx_unknown_account),
-                ),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(transactionMoney(transfer.amount, transfer.currency, locale), style = MaterialTheme.typography.titleLarge)
-            Text(transactionDateTime(transfer.occurredAt, locale), style = MaterialTheme.typography.bodySmall)
-            transfer.note?.let { Text(it) }
-            when {
-                transfer.reversalOf != null -> Text(stringResource(R.string.tx_reversal))
-                wasReversed -> Text(stringResource(R.string.tx_reversed))
-                else -> TextButton(onClick = onReverse, enabled = enabled) { Text(stringResource(R.string.tx_reverse)) }
+    val title = stringResource(
+        R.string.tx_transfer_route,
+        source?.name ?: stringResource(R.string.tx_unknown_account),
+        destination?.name ?: stringResource(R.string.tx_unknown_account),
+    )
+    val subtitle = stringResource(when {
+        transfer.reversalOf != null -> R.string.tx_reversal
+        wasReversed -> R.string.tx_reversed
+        else -> R.string.tx_transfer
+    })
+    val amount = transactionMoney(transfer.amount, transfer.currency, locale)
+    val colors = MaterialTheme.colorScheme
+    var details by rememberSaveable { mutableStateOf(false) }
+    ActivityRow(
+        title, subtitle, amount, colors.onSurface, painterResource(R.drawable.nav_transfers),
+        colors.secondaryContainer to colors.onSecondaryContainer, enabled,
+    ) { details = true }
+    if (details) {
+        AlertDialog(
+            onDismissRequest = { details = false },
+            title = { Text(title) },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(amount, style = MaterialTheme.typography.titleLarge)
+                    Text(subtitle)
+                    Text(transactionDateTime(transfer.occurredAt, locale))
+                    transfer.note?.let { Text(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { details = false }) { Text(stringResource(R.string.tx_close_details)) }
+            },
+            dismissButton = if (transfer.reversalOf != null || wasReversed) null else ({
+                TextButton(onClick = { details = false; onReverse() }, enabled = enabled) {
+                    Text(stringResource(R.string.tx_reverse))
+                }
+            }),
+        )
+    }
+}
+
+@Composable
+private fun ActivityRow(
+    title: String,
+    subtitle: String,
+    amount: String,
+    amountColor: Color,
+    icon: Painter,
+    badge: Pair<Color, Color>,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(onClick = onClick, enabled = enabled, color = Color.Transparent) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = CircleShape, color = badge.first, contentColor = badge.second) {
+                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(21.dp))
+                }
             }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(amount, color = amountColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(0.65f, fill = false),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
 }
+
+@Composable
+private fun categoryPainter(icon: String?): Painter = rememberVectorPainter(when (icon) {
+    "utensils", "shopping-cart" -> Icons.Outlined.ShoppingCart
+    "transport" -> Icons.Outlined.LocationOn
+    "home" -> Icons.Outlined.Home
+    "heart" -> Icons.Outlined.FavoriteBorder
+    "briefcase" -> Icons.Outlined.AccountBox
+    "gift" -> Icons.Outlined.Star
+    "repeat" -> Icons.Outlined.Refresh
+    else -> Icons.AutoMirrored.Outlined.List
+})
 
 @Composable
 internal fun <T> TransactionPicker(
@@ -327,13 +551,26 @@ internal fun <T> TransactionPicker(
     selected: T,
     options: List<Pair<T, String>>,
     enabled: Boolean,
+    compact: Boolean = false,
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = enabled && options.isNotEmpty()) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            enabled = enabled && options.isNotEmpty(),
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            contentPadding = if (compact) PaddingValues(horizontal = 11.dp) else PaddingValues(horizontal = 16.dp),
+        ) {
             val value = options.firstOrNull { it.first == selected }?.second
-            Text(if (value == null) title else stringResource(R.string.tx_labeled_value, title, value))
+            val label = when {
+                value == null -> title
+                compact -> value
+                else -> stringResource(R.string.tx_labeled_value, title, value)
+            }
+            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+            Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(16.dp))
         }
         DropdownMenu(
             expanded = expanded && enabled,

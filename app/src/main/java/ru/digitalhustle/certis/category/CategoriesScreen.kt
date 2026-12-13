@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -47,11 +46,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.digitalhustle.certis.R
+import ru.digitalhustle.certis.ui.CertisCard
+import ru.digitalhustle.certis.ui.CertisTitle
+import androidx.core.graphics.toColorInt
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -66,17 +67,18 @@ internal fun CategoriesScreen(model: CategoriesViewModel) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.categories),
-                        style = MaterialTheme.typography.headlineLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Button(onClick = { model.edit() }, enabled = !state.busy) {
+                    CertisTitle(R.string.categories)
+                    Button(
+                        onClick = { model.edit() },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
                         Text(stringResource(R.string.category_add))
                     }
                     CategoryControls(query, locale, !state.busy, model::changeQuery)
@@ -216,46 +218,44 @@ private fun CategoryCard(
     val icon = CategoryIcon.entries.firstOrNull { it.apiValue == category.icon }
     val money = NumberFormat.getCurrencyInstance(locale).apply { this.currency = Currency.getInstance(currency) }
     val percentage = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 2 }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    CertisCard {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val color = categoryColor(category.color)
+            Box(
+                Modifier.size(40.dp).background(color.copy(alpha = 0.18f), CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                val color = categoryColor(category.color)
-                Box(
-                    Modifier.size(40.dp).background(color.copy(alpha = 0.18f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(icon?.glyph ?: "●", color = color)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(category.name, style = MaterialTheme.typography.titleMedium)
-                    val type = typeLabel(category.type)
-                    Text(
-                        if (category.archived) stringResource(R.string.category_archived_type, type) else type,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                Text(icon?.glyph ?: "●", color = color)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(category.name, style = MaterialTheme.typography.titleMedium)
+                val type = typeLabel(category.type)
+                Text(
+                    if (category.archived) stringResource(R.string.category_archived_type, type) else type,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        Text(money.format(category.amount), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(
+                R.string.category_monthly_metrics,
+                pluralStringResource(R.plurals.category_transaction_count, category.count, category.count),
+                percentage.format(category.share.movePointLeft(2)),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!category.archived) {
+                TextButton(onClick = onEdit, enabled = enabled) {
+                    Text(stringResource(R.string.category_edit))
                 }
             }
-            Text(money.format(category.amount), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(
-                    R.string.category_monthly_metrics,
-                    pluralStringResource(R.plurals.category_transaction_count, category.count, category.count),
-                    percentage.format(category.share.movePointLeft(2)),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!category.archived) {
-                    TextButton(onClick = onEdit, enabled = enabled) {
-                        Text(stringResource(R.string.category_edit))
-                    }
-                }
-                TextButton(onClick = onArchive, enabled = enabled) {
-                    Text(stringResource(if (category.archived) R.string.category_restore else R.string.category_archive))
-                }
+            TextButton(onClick = onArchive, enabled = enabled) {
+                Text(stringResource(if (category.archived) R.string.category_restore else R.string.category_archive))
             }
         }
     }
@@ -380,7 +380,7 @@ private fun sortLabel(sort: CategorySort) = stringResource(when (sort) {
 
 @Composable
 private fun categoryColor(value: String): Color =
-    runCatching { Color(android.graphics.Color.parseColor(value)) }
+    runCatching { Color(value.toColorInt()) }
         .getOrElse { MaterialTheme.colorScheme.primary }
 
 private enum class CategoryIcon(val apiValue: String, val glyph: String, @param:StringRes val label: Int) {

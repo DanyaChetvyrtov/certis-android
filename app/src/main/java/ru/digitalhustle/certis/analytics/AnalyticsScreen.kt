@@ -1,9 +1,11 @@
 package ru.digitalhustle.certis.analytics
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -12,20 +14,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -50,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.digitalhustle.certis.R
+import ru.digitalhustle.certis.ui.CertisCard
+import ru.digitalhustle.certis.ui.CertisTitle
+import ru.digitalhustle.certis.ui.CertisWordmark
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.YearMonth
@@ -68,7 +79,7 @@ internal fun AnalyticsScreen(model: AnalyticsViewModel, onCategories: () -> Unit
         minimumFractionDigits = 0
         maximumFractionDigits = 2
     }
-    val axis = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
+    val axis = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
     val enabled = !state.busy
     LaunchedEffect(model) { model.refresh() }
 
@@ -80,26 +91,32 @@ internal fun AnalyticsScreen(model: AnalyticsViewModel, onCategories: () -> Unit
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(R.string.analytics),
-                        style = MaterialTheme.typography.headlineLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    MonthControl(filters, locale, enabled, model::changeFilters)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("RUB", "USD", "EUR").forEach { currency ->
-                            FilterChip(
-                                selected = filters.currency == currency,
-                                onClick = { model.changeFilters(filters.copy(currency = currency)) },
-                                label = { Text(currency) },
-                                enabled = enabled,
-                            )
-                        }
-                        TextButton(onClick = model::refresh, enabled = enabled) {
-                            Text(stringResource(R.string.tx_refresh))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CertisWordmark()
+                        IconButton(onClick = model::refresh, enabled = enabled) {
+                            Icon(Icons.Outlined.Refresh, stringResource(R.string.tx_refresh))
                         }
                     }
+                    CertisTitle(R.string.analytics)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        MonthControl(filters, locale, enabled, model::changeFilters, Modifier.weight(1f))
+                        AnalyticsMenu(
+                            label = filters.currency,
+                            options = listOf("RUB", "USD", "EUR").map { it to it },
+                            enabled = enabled,
+                        ) { model.changeFilters(filters.copy(currency = it)) }
+                    }
                 }
+            }
+            (state.cashFlow as? AnalyticsPanel.Data)?.let { panel ->
+                item { CashFlowSummary(panel.value.totals, filters.range, money::format) }
             }
             item {
                 ChartPanel(R.string.analytics_cash_flow) {
@@ -144,19 +161,30 @@ private fun MonthControl(
     locale: Locale,
     enabled: Boolean,
     onChange: (AnalyticsFilters) -> Unit,
+    modifier: Modifier,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(
-            onClick = { onChange(filters.copy(month = filters.month.minusMonths(1))) },
-            enabled = enabled && filters.month.year > 1,
-        ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.category_previous_month)) }
-        Text(filters.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)),
-            style = MaterialTheme.typography.titleMedium)
-        IconButton(
-            onClick = { onChange(filters.copy(month = filters.month.plusMonths(1))) },
-            enabled = enabled && filters.month < YearMonth.now(),
-        ) { Icon(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.category_next_month)) }
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { onChange(filters.copy(month = filters.month.minusMonths(1))) },
+                enabled = enabled && filters.month.year > 1,
+            ) { Icon(Icons.Outlined.KeyboardArrowLeft, stringResource(R.string.category_previous_month)) }
+            Text(
+                filters.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+                    .replaceFirstChar { it.titlecase(locale) },
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = { onChange(filters.copy(month = filters.month.plusMonths(1))) },
+                enabled = enabled && filters.month < YearMonth.now(),
+            ) { Icon(Icons.Outlined.KeyboardArrowRight, stringResource(R.string.category_next_month)) }
+        }
     }
 }
 
@@ -166,30 +194,96 @@ private fun CashFlowControls(
     enabled: Boolean,
     onChange: (AnalyticsFilters) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box {
-            OutlinedButton(onClick = { expanded = true }, enabled = enabled) {
-                Text(stringResource(R.string.analytics_period, rangeLabel(filters.range)))
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                CashRange.entries.forEach { range ->
-                    DropdownMenuItem(text = { Text(rangeLabel(range)) }, onClick = {
-                        expanded = false
-                        onChange(filters.copy(range = range))
-                    })
-                }
-            }
-        }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.Center) {
+        AnalyticsMenu(
+            label = rangeLabel(filters.range),
+            options = CashRange.entries.map { it to rangeLabel(it) },
+            enabled = enabled,
+            accented = true,
+        ) { onChange(filters.copy(range = it)) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val label = stringResource(R.string.analytics_compare)
-            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text(label, style = MaterialTheme.typography.bodySmall)
             Switch(
                 checked = filters.compare,
                 onCheckedChange = { onChange(filters.copy(compare = it)) },
                 enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = label },
             )
+        }
+    }
+}
+
+@Composable
+private fun <T> AnalyticsMenu(
+    label: String,
+    options: List<Pair<T, String>>,
+    enabled: Boolean,
+    accented: Boolean = false,
+    onSelect: (T) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val buttonContent: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Text(label)
+        Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.padding(start = 4.dp).size(18.dp))
+    }
+    Box {
+        if (accented) {
+            FilledTonalButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+                content = buttonContent,
+            )
+        } else {
+            OutlinedButton(
+                onClick = { expanded = true },
+                enabled = enabled,
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                content = buttonContent,
+            )
+        }
+        DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+            options.forEach { (value, title) ->
+                DropdownMenuItem(text = { Text(title) }, onClick = {
+                    expanded = false
+                    onSelect(value)
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun CashFlowSummary(totals: CashTotals, range: CashRange, money: (BigDecimal) -> String) {
+    val ink = MaterialTheme.colorScheme.onTertiaryContainer
+    val secondary = ink.copy(alpha = 0.78f)
+    val net = money(totals.net).let { if (totals.net.signum() > 0) "+$it" else it }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = ink,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    if (range == CashRange.MONTH) stringResource(R.string.analytics_net)
+                    else stringResource(R.string.analytics_summary_period, stringResource(R.string.analytics_net), rangeLabel(range)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = secondary,
+                )
+                Text(net, style = MaterialTheme.typography.displaySmall)
+            }
+            HorizontalDivider(color = ink.copy(alpha = 0.35f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                CashSummary(stringResource(R.string.analytics_income), money(totals.income), secondary, Modifier.weight(1f))
+                CashSummary(stringResource(R.string.analytics_expenses), money(totals.expenses), secondary, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -206,12 +300,6 @@ private fun CashFlowBody(
     val colors = MaterialTheme.colorScheme
     val incomeLabel = stringResource(R.string.analytics_income)
     val expenseLabel = stringResource(R.string.analytics_expenses)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CashSummary(incomeLabel, money(flow.totals.income), colors.primary, Modifier.weight(1f))
-        CashSummary(expenseLabel, money(flow.totals.expenses), colors.error, Modifier.weight(1f))
-    }
-    CashSummary(stringResource(R.string.analytics_net), money(flow.totals.net), colors.onSurface, Modifier.fillMaxWidth())
-
     val previous = (comparison as? AnalyticsPanel.Data)?.value
     val previousPoints = alignedPrevious(flow, previous, ZoneId.systemDefault())
     val labels = cashPointLabels(flow, range, locale)
@@ -233,10 +321,10 @@ private fun CashFlowBody(
 }
 
 @Composable
-private fun CashSummary(label: String, value: String, color: Color, modifier: Modifier) {
+private fun CashSummary(label: String, value: String, labelColor: Color, modifier: Modifier) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = color)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = labelColor)
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -279,28 +367,49 @@ private fun SpendingBody(spending: SpendingBreakdown, money: (BigDecimal) -> Str
     val center = slices.getOrNull(selected)?.amount ?: spending.total
     val percent = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
     val colors = slices.mapIndexed { index, slice -> spendingColor(slice.color, index) }
-    SpendingRing(slices, colors, selected.takeIf { it >= 0 }, money(center))
-    slices.forEachIndexed { index, slice ->
-        val name = slice.name ?: stringResource(R.string.analytics_other)
-        val label = stringResource(R.string.analytics_slice, name, percent.format(slice.share.movePointLeft(2)))
-        Box(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                selected = if (selected == index) -1 else index
-            }.padding(vertical = 5.dp),
-        ) {
-            ChartLegendRow(colors[index], label, money(slice.amount))
+    val legend: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            slices.forEachIndexed { index, slice ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val name = slice.name ?: stringResource(R.string.analytics_other)
+                val label = stringResource(R.string.analytics_slice, name, percent.format(slice.share.movePointLeft(2)))
+                Box(
+                    Modifier.fillMaxWidth().selectable(selected == index, role = Role.Button) {
+                        selected = if (selected == index) -1 else index
+                    }.padding(vertical = 7.dp),
+                ) {
+                    ChartLegendRow(colors[index], label, money(slice.amount))
+                }
+            }
+        }
+    }
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 310.dp && fontScale <= 1.15f) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SpendingRing(slices, colors, selected.takeIf { it >= 0 }, money(center), Modifier.size(130.dp))
+                Box(Modifier.weight(1f)) { legend() }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SpendingRing(slices, colors, selected.takeIf { it >= 0 }, money(center), Modifier.size(156.dp))
+                }
+                legend()
+            }
         }
     }
 }
 
 @Composable
 private fun ChartPanel(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() })
-            content()
-        }
+    CertisCard {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() })
+        content()
     }
 }
 

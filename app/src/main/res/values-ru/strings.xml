@@ -25,7 +25,6 @@
     <string name="profile_birth">Выберите дату рождения</string>
     <string name="profile_birth_summary">Дата рождения · %1$s</string>
     <string name="profile_currency">Предпочитаемая валюта</string>
-    <string name="profile_currency_summary">Предпочитаемая валюта · %1$s</string>
     <string name="profile_edit">Редактировать профиль</string>
     <string name="profile_save">Сохранить профиль</string>
     <string name="profile_saved">Профиль сохранён.</string>
@@ -167,7 +166,6 @@
     <string name="analytics_compare">Предыдущий период</string>
     <string name="analytics_compare_failed">Не удалось загрузить предыдущий период.</string>
     <string name="analytics_prior_series">%1$s · предыдущий период</string>
-    <string name="analytics_period">Период · %1$s</string>
     <string name="analytics_day">День</string>
     <string name="analytics_week">Неделя</string>
     <string name="analytics_month">Месяц</string>
@@ -179,4 +177,17 @@
     <string name="analytics_slice">%1$s · %2$s</string>
     <string name="analytics_load_failed">Не удалось загрузить график.</string>
     <string name="analytics_empty">За этот период в выбранной валюте операций нет.</string>
+    <string name="analytics_summary_period">%1$s · %2$s</string>
+    <string name="analytics_plot_values">Значения графика</string>
+    <string name="tx_actions">Другие действия</string>
+    <string name="tx_transfer">Перевод</string>
+    <string name="tx_close_details">Закрыть</string>
+    <string name="profile_details_heading">Данные профиля</string>
+    <string name="profile_create_heading">Создать профиль</string>
+    <string name="profile_birth_label">Дата рождения</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_light">Светлая</string>
+    <string name="settings_dark">Тёмная</string>
 </resources>
