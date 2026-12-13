@@ -191,4 +191,32 @@
     <string name="settings_dark">Dark</string>
     <string name="settings_russian" translatable="false">Русский</string>
     <string name="settings_english" translatable="false">English</string>
+
+    <string name="category_analytics_month">Monthly category insights</string>
+    <string name="category_coverage_label">Share of transaction value categorized · %1$s</string>
+    <string name="category_coverage_no_activity">No activity for the selected type, month, and currency.</string>
+    <string name="category_all_categorized">All transactions have a category</string>
+    <string name="category_top_expense">Top expense categories</string>
+    <string name="category_top_income">Top income categories</string>
+    <string name="category_top_expense_share">Share of total spending</string>
+    <string name="category_top_income_share">Share of total income</string>
+    <string name="category_top_empty">No categorized transactions yet.</string>
+    <string name="category_assign_title">Uncategorized transactions</string>
+    <string name="category_pick_category">Choose category</string>
+    <string name="category_clear_assignment">Clear selection</string>
+    <string name="category_clear_assignments">Clear all selections</string>
+    <string name="category_assign_no_options">Create or restore a category of this type before assigning transactions.</string>
+    <string name="category_assign_empty">No uncategorized transactions.</string>
+    <string name="category_assign_action">Assign</string>
+    <string name="category_assign_count">Assign (%1$d)</string>
+    <string name="category_assign_limit">You can assign categories to up to 100 transactions at a time.</string>
+    <string name="category_assign_conflict">The category or transaction has changed. Clear the selection and refresh.</string>
+    <plurals name="category_needs_category">
+        <item quantity="one">%d transaction needs a category</item>
+        <item quantity="other">%d transactions need a category</item>
+    </plurals>
+    <plurals name="category_assignment_complete">
+        <item quantity="one">Assigned a category to %d transaction</item>
+        <item quantity="other">Assigned categories to %d transactions</item>
+    </plurals>
 </resources>

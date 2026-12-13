@@ -190,4 +190,36 @@
     <string name="settings_theme">Тема</string>
     <string name="settings_light">Светлая</string>
     <string name="settings_dark">Тёмная</string>
+
+    <string name="category_analytics_month">Аналитика за месяц</string>
+    <string name="category_coverage_label">Доля суммы операций с категорией · %1$s</string>
+    <string name="category_coverage_no_activity">Нет операций выбранного типа за этот месяц в данной валюте.</string>
+    <string name="category_all_categorized">У всех операций есть категория</string>
+    <string name="category_top_expense">Топ категорий расходов</string>
+    <string name="category_top_income">Топ категорий доходов</string>
+    <string name="category_top_expense_share">Доля от всех расходов</string>
+    <string name="category_top_income_share">Доля от всех доходов</string>
+    <string name="category_top_empty">Операций с категориями пока нет.</string>
+    <string name="category_assign_title">Операции без категории</string>
+    <string name="category_pick_category">Выбрать категорию</string>
+    <string name="category_clear_assignment">Снять выбор</string>
+    <string name="category_clear_assignments">Сбросить выбор</string>
+    <string name="category_assign_no_options">Чтобы назначить категорию, сначала создай или восстанови категорию нужного типа.</string>
+    <string name="category_assign_empty">Операций без категории нет.</string>
+    <string name="category_assign_action">Назначить</string>
+    <string name="category_assign_count">Назначить (%1$d)</string>
+    <string name="category_assign_limit">За раз можно назначить категории максимум 100 операциям.</string>
+    <string name="category_assign_conflict">Категория или операция изменилась. Сбрось выбор и обнови список.</string>
+    <plurals name="category_needs_category">
+        <item quantity="one">%d операция без категории</item>
+        <item quantity="few">%d операции без категории</item>
+        <item quantity="many">%d операций без категории</item>
+        <item quantity="other">%d операции без категории</item>
+    </plurals>
+    <plurals name="category_assignment_complete">
+        <item quantity="one">Категория назначена %d операции</item>
+        <item quantity="few">Категории назначены %d операциям</item>
+        <item quantity="many">Категории назначены %d операциям</item>
+        <item quantity="other">Категории назначены %d операции</item>
+    </plurals>
 </resources>

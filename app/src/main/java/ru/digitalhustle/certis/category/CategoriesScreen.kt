@@ -84,10 +84,15 @@ internal fun CategoriesScreen(model: CategoriesViewModel) {
                     CategoryControls(query, locale, !state.busy, model::changeQuery)
                 }
             }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CategoryAnalyticsPanels(state, locale, model)
+                }
+            }
             if (state.busy) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             }
-            if (state.draft == null && state.archiveTarget == null) {
+            if (state.draft == null && state.archiveTarget == null && state.review == null) {
                 state.error?.let { error ->
                     item {
                         CategoryError(error)
@@ -128,6 +133,7 @@ internal fun CategoriesScreen(model: CategoriesViewModel) {
 
     state.draft?.let { CategoryEditor(it, state.busy, state.error, model) }
     state.archiveTarget?.let { ArchiveDialog(it, state.busy, state.error, model) }
+    state.review?.let { CategoryAssignmentDialog(it, state, locale, model) }
 }
 
 @Composable
@@ -161,7 +167,7 @@ private fun CategoryControls(
 }
 
 @Composable
-private fun <T> CategoryMenu(
+internal fun <T> CategoryMenu(
     label: String,
     options: List<Pair<T, String>>,
     enabled: Boolean,
@@ -182,7 +188,7 @@ private fun <T> CategoryMenu(
 }
 
 @Composable
-private fun StepControl(
+internal fun StepControl(
     label: String,
     @StringRes previousLabel: Int,
     @StringRes nextLabel: Int,
@@ -248,6 +254,7 @@ private fun CategoryCard(
             ),
             style = MaterialTheme.typography.bodySmall,
         )
+        CategoryPercentageBar(category.share, categoryColor(category.color))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!category.archived) {
                 TextButton(onClick = onEdit, enabled = enabled) {
@@ -379,7 +386,7 @@ private fun sortLabel(sort: CategorySort) = stringResource(when (sort) {
 })
 
 @Composable
-private fun categoryColor(value: String): Color =
+internal fun categoryColor(value: String): Color =
     runCatching { Color(value.toColorInt()) }
         .getOrElse { MaterialTheme.colorScheme.primary }
 

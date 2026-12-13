@@ -115,6 +115,21 @@ internal class CategoryApi(private val client: CertisClient) {
         CategoryPage.fromJson(response.body?.string() ?: throw IOException("Empty categories response"))
     }
 
+    fun analytics(query: CategoryQuery, type: CategoryType): CategoryAnalytics =
+        client.execute(
+            "GET",
+            "$PATH/analytics",
+            query = mapOf(
+                "month" to query.month.apiValue(),
+                "currency" to query.currency,
+                "type" to type.name,
+                "topLimit" to "4",
+            ),
+        ) { response ->
+            val body = response.body?.string() ?: throw IOException("Empty category analytics response")
+            parseCategoryAnalytics(Json.parseToJsonElement(body).jsonObject)
+        }
+
     fun options(type: CategoryType): List<CategoryOption> =
         client.execute("GET", "$PATH/options", query = mapOf("type" to type.name)) { response ->
             val json = Json.parseToJsonElement(response.body?.string() ?: throw IOException("Empty categories response"))

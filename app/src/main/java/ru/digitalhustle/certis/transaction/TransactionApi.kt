@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -11,6 +12,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.Response
+import ru.digitalhustle.certis.category.CategoryMonth
+import ru.digitalhustle.certis.category.CategoryType
 import ru.digitalhustle.certis.network.CertisClient
 import ru.digitalhustle.certis.network.toJsonBody
 import java.io.IOException
@@ -24,6 +27,27 @@ internal class TransactionApi(private val client: CertisClient) {
         client.execute("GET", TRANSACTIONS, query = filter.parameters(zone)) { response ->
             parseTransactionPage(response.body?.string() ?: throw IOException("Empty transaction list"))
         }
+
+    fun uncategorized(
+        month: CategoryMonth,
+        currency: String,
+        type: CategoryType,
+        page: Int,
+    ): UncategorizedPage = client.execute(
+        "GET",
+        "$TRANSACTIONS/uncategorized",
+        query = mapOf(
+            "month" to month.apiValue(),
+            "currency" to currency,
+            "type" to type.name,
+            "page" to page.toString(),
+            "size" to "20",
+        ),
+    ) { parseUncategorizedPage(it.json()) }
+
+    fun assignCategories(assignments: Map<UUID, UUID>) {
+        client.execute("PATCH", "$TRANSACTIONS/category-assignments", categoryAssignmentsPayload(assignments).toString().toJsonBody())
+    }
 
     fun transfers(): List<Transfer> = client.execute("GET", TRANSFERS) { response ->
         response.json().objects("transfers").map { item ->
@@ -83,6 +107,47 @@ internal class TransactionApi(private val client: CertisClient) {
         const val TRANSACTIONS = "/api/v1/transactions"
         const val TRANSFERS = "/api/v1/transfers"
         const val ACCOUNTS = "/api/v1/accounts"
+    }
+}
+
+internal data class UncategorizedPage(val items: List<UncategorizedTransaction>, val totalPages: Int)
+
+internal data class UncategorizedTransaction(
+    val id: UUID,
+    val account: String,
+    val merchant: String?,
+    val note: String?,
+    val amount: BigDecimal,
+    val occurredAt: OffsetDateTime,
+)
+
+internal fun parseUncategorizedPage(root: JsonObject): UncategorizedPage = UncategorizedPage(
+    items = root.objects("items").map { item ->
+        UncategorizedTransaction(
+            id = item.uuid("id"),
+            account = item.getValue("account").jsonObject.text("name"),
+            merchant = item.optionalText("merchant"),
+            note = item.optionalText("note"),
+            amount = item.text("amount").toBigDecimal(),
+            occurredAt = OffsetDateTime.parse(item.text("occurredAt")),
+        )
+    },
+    totalPages = root.getValue("totalPages").jsonPrimitive.int,
+)
+
+internal const val MAX_CATEGORY_ASSIGNMENTS = 100
+
+internal fun categoryAssignmentsPayload(assignments: Map<UUID, UUID>): JsonObject {
+    require(assignments.size in 1..MAX_CATEGORY_ASSIGNMENTS)
+    return buildJsonObject {
+        put("assignments", buildJsonArray {
+            assignments.forEach { (transaction, category) ->
+                add(buildJsonObject {
+                    put("transactionId", transaction.toString())
+                    put("categoryId", category.toString())
+                })
+            }
+        })
     }
 }
 
