@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,11 +61,8 @@ internal fun FinancialPlot(
     formatAxis: (BigDecimal) -> String,
 ) {
     if (labels.isEmpty()) return
-    val lastPopulated = labels.indices.lastOrNull { index ->
-        series.any { !it.dashed && it.values.getOrNull(index)?.signum() == 1 }
-    } ?: 0
-    var selection by rememberSaveable(labels, series) { mutableIntStateOf(lastPopulated) }
-    val chosen = selection.coerceIn(labels.indices)
+    var selection by rememberSaveable(labels, series) { mutableIntStateOf(-1) }
+    val chosen = selection.takeIf { it in labels.indices } ?: -1
     val peak = plotPeak(labels.size, series, stacked)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val marker = MaterialTheme.colorScheme.onSurfaceVariant
@@ -95,8 +94,10 @@ internal fun FinancialPlot(
                         val y = size.height * step / 4f
                         drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
                     }
-                    val x = chart.x(chosen, stacked)
-                    drawLine(marker.copy(alpha = 0.4f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                    if (chosen >= 0) {
+                        val x = chart.x(chosen, stacked)
+                        drawLine(marker.copy(alpha = 0.4f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                    }
                     if (stacked) drawBars(chart, series, chosen)
                     else series.forEach { drawSeries(chart, it, chosen) }
                 }
@@ -107,21 +108,41 @@ internal fun FinancialPlot(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { selection = chosen - 1 }, enabled = chosen > 0) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.analytics_previous_point))
-            }
-            Text(labels[chosen], style = MaterialTheme.typography.titleSmall)
-            IconButton(onClick = { selection = chosen + 1 }, enabled = chosen < labels.lastIndex) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.analytics_next_point))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            series.filterNot(ChartSeries::dashed).forEach { line -> ChartKey(line.color, line.label) }
+            if (series.any(ChartSeries::dashed)) {
+                ChartKey(marker, stringResource(R.string.analytics_compare), dashed = true)
             }
         }
-        series.forEach { line ->
-            line.values.getOrNull(chosen)?.let { amount ->
-                ChartLegendRow(line.color, line.label, formatMoney(amount), dashed = line.dashed)
+        if (chosen == -1) {
+            TextButton(onClick = { selection = labels.lastIndex }) {
+                Text(stringResource(R.string.analytics_plot_values))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selection = chosen - 1 }, enabled = chosen > 0) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.analytics_previous_point))
+                }
+                Text(labels[chosen], style = MaterialTheme.typography.titleSmall)
+                IconButton(onClick = { selection = chosen + 1 }, enabled = chosen < labels.lastIndex) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.analytics_next_point))
+                }
+            }
+            series.forEach { line ->
+                line.values.getOrNull(chosen)?.let { amount ->
+                    ChartLegendRow(line.color, line.label, formatMoney(amount), dashed = line.dashed)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ChartKey(color: Color, label: String, dashed: Boolean = false) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        ChartSwatch(color, dashed)
+        Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -129,16 +150,24 @@ internal fun FinancialPlot(
 internal fun ChartLegendRow(color: Color, label: String, value: String, dashed: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (dashed) {
-            Canvas(Modifier.size(12.dp)) {
-                drawLine(color, Offset(0f, center.y), Offset(size.width, center.y),
-                    strokeWidth = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
-            }
-        } else {
-            Box(Modifier.size(10.dp).background(color, CircleShape))
-        }
+        ChartSwatch(color, dashed)
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun ChartSwatch(color: Color, dashed: Boolean) {
+    if (dashed) {
+        Canvas(Modifier.size(12.dp)) {
+            drawLine(
+                color, Offset(0f, center.y), Offset(size.width, center.y),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())),
+            )
+        }
+    } else {
+        Box(Modifier.size(9.dp).background(color, CircleShape))
     }
 }
 
@@ -177,7 +206,7 @@ private fun DrawScope.drawBars(chart: PlotGeometry, series: List<ChartSeries>, c
                     color = segment.color,
                     topLeft = Offset(chart.x(index, bars = true) - width / 2, top),
                     size = Size(width, bottom - top),
-                    alpha = if (index == chosen) 1f else 0.7f,
+                    alpha = if (chosen < 0 || index == chosen) 1f else 0.72f,
                 )
             }
         }
@@ -233,9 +262,15 @@ private fun DrawScope.drawSeries(chart: PlotGeometry, series: ChartSeries, chose
 }
 
 @Composable
-internal fun SpendingRing(slices: List<SpendingSlice>, colors: List<Color>, selected: Int?, centerText: String) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(176.dp)) {
+internal fun SpendingRing(
+    slices: List<SpendingSlice>,
+    colors: List<Color>,
+    selected: Int?,
+    centerText: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
             val total = slices.fold(BigDecimal.ZERO) { sum, slice -> sum + slice.amount }.toDouble()
             val strokeWidth = 20.dp.toPx()
             val inset = strokeWidth / 2
@@ -257,7 +292,7 @@ internal fun SpendingRing(slices: List<SpendingSlice>, colors: List<Color>, sele
                 start += sweep
             }
         }
-        Text(centerText, Modifier.width(124.dp), style = MaterialTheme.typography.titleMedium,
+        Text(centerText, Modifier.fillMaxWidth(0.65f), style = MaterialTheme.typography.titleMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -1,20 +1,15 @@
 package ru.digitalhustle.certis.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,9 +20,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,12 +51,12 @@ import ru.digitalhustle.certis.transaction.TransactionsViewModel
 private enum class MainDestination(
     val route: String,
     @param:StringRes val title: Int,
-    val icon: ImageVector,
+    @param:DrawableRes val icon: Int,
 ) {
-    Analytics("analytics", R.string.analytics, Icons.Outlined.Home),
-    Transactions("transactions", R.string.transactions, Icons.AutoMirrored.Outlined.List),
-    Budget("budget", R.string.budget, Icons.Outlined.DateRange),
-    Profile("profile", R.string.profile, Icons.Outlined.Person),
+    Analytics("analytics", R.string.analytics, R.drawable.nav_analytics),
+    Transactions("transactions", R.string.transactions, R.drawable.nav_transfers),
+    Budget("budget", R.string.budget, R.drawable.nav_budget),
+    Profile("profile", R.string.profile, R.drawable.nav_profile),
 }
 
 private const val CategoriesRoute = "categories"
@@ -71,7 +64,11 @@ private const val PlannedTransactionsRoute = "planned_transactions"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CertisApp(account: AccountViewModel) {
+internal fun CertisApp(
+    account: AccountViewModel,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onThemeChange: (Boolean) -> Unit,
+) {
     val accountState by account.state.collectAsStateWithLifecycle()
     if (accountState.status != AccountStatus.SignedIn) {
         Scaffold { padding ->
@@ -86,63 +83,49 @@ internal fun CertisApp(account: AccountViewModel) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp),
-                        )
-                        Text(stringResource(R.string.app_name))
-                    }
-                },
-                navigationIcon = {
-                    if (currentTab == null) {
+            if (currentTab == null) {
+                TopAppBar(
+                    title = {},
+                    navigationIcon = {
                         IconButton(onClick = { navController.navigateUp() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                            )
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.navigate_back))
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                )
+            }
         },
         bottomBar = {
             if (currentTab != null) {
-                NavigationBar {
-                    MainDestination.entries.forEach { destination ->
-                        NavigationBarItem(
-                            selected = currentTab == destination,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                        MainDestination.entries.forEach { destination ->
+                            NavigationBarItem(
+                                selected = currentTab == destination,
+                                onClick = {
+                                    navController.navigate(destination.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(destination.icon, contentDescription = null) },
-                            label = {
-                                Text(
-                                    text = stringResource(destination.title),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                        )
+                                },
+                                icon = { Icon(painterResource(destination.icon), contentDescription = null) },
+                                label = {
+                                    Text(
+                                        text = stringResource(destination.title),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -188,7 +171,9 @@ internal fun CertisApp(account: AccountViewModel) {
                 SectionScreen(R.string.budget)
             }
             composable(MainDestination.Profile.route) {
-                AccountScreen(accountState, account)
+                AccountScreen(accountState, account) {
+                    AppearanceSettings(onLanguageChange, onThemeChange)
+                }
             }
             composable(CategoriesRoute) {
                 val model: CategoriesViewModel = viewModel(factory = viewModelFactory {

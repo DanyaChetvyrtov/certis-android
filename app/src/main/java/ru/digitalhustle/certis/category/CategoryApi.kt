@@ -38,6 +38,7 @@ internal data class CategoryOption(
     val name: String,
     val type: CategoryType,
     val archived: Boolean = false,
+    val icon: String? = null,
 )
 
 internal data class CategoryDraft(
@@ -123,6 +124,7 @@ internal class CategoryApi(private val client: CertisClient) {
                     UUID.fromString(item.getValue("id").jsonPrimitive.content),
                     item.getValue("name").jsonPrimitive.content,
                     type,
+                    icon = item["icon"]?.jsonPrimitive?.contentOrNull,
                 )
             }
         }
@@ -136,6 +138,7 @@ internal class CategoryApi(private val client: CertisClient) {
                 name = item.getValue("name").jsonPrimitive.content,
                 type = CategoryType.valueOf(item.getValue("type").jsonPrimitive.content),
                 archived = item["archivedAt"]?.jsonPrimitive?.contentOrNull != null,
+                icon = item["icon"]?.jsonPrimitive?.contentOrNull,
             )
         }
     } catch (failure: HttpFailure) {

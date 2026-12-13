@@ -24,4 +24,4 @@ Release builds use the Certis API at `https://certis.digital-hustle.ru` by defau
 
 Debug builds use `certisDebugApiOrigin` from `gradle.properties`, currently `http://192.168.0.106:8080`. Change this property or override it with `-PcertisDebugApiOrigin=http://your-host:8080` for another local server, then rebuild the app. HTTP is enabled for debug builds when this address uses HTTP. Without this property, debug builds use `certisApiOrigin`.
 
-Authentication uses the API’s session cookies. The remaining finance screens are placeholders. The app follows the device language (English or Russian) and light or dark theme.
+Authentication uses the API’s session cookies. The remaining finance screens are placeholders. The app follows the device language and theme by default. In Profile → Appearance, choose Russian or English and a light or dark theme. The choices apply across the app and persist after restart.
