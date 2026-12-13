@@ -7,9 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-//val apiOrigin = URI(providers.gradleProperty("certisApiOrigin")
-//    .getOrElse("https://certis.digital-hustle.ru"))
-
 val apiOrigin = URI("https://certis.digital-hustle.ru")
 require(apiOrigin.scheme == "https" && apiOrigin.host != null && apiOrigin.userInfo == null &&
     apiOrigin.path in listOf("", "/") && apiOrigin.query == null && apiOrigin.fragment == null
@@ -30,8 +27,8 @@ android {
         applicationId = "ru.digitalhustle.certis"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         buildConfigField("String", "CERTIS_API_ORIGIN", "\"${apiOrigin.toASCIIString()}\"")
         manifestPlaceholders["usesCleartextTraffic"] = "false"
     }
@@ -40,6 +37,11 @@ android {
         debug {
             buildConfigField("String", "CERTIS_API_ORIGIN", "\"${debugApiOrigin.toASCIIString()}\"")
             manifestPlaceholders["usesCleartextTraffic"] = (debugApiOrigin.scheme == "http").toString()
+        }
+        release {
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 
