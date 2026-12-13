@@ -45,6 +45,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import ru.digitalhustle.certis.R
+import ru.digitalhustle.certis.analytics.AnalyticsApi
+import ru.digitalhustle.certis.analytics.AnalyticsScreen
+import ru.digitalhustle.certis.analytics.AnalyticsViewModel
 import ru.digitalhustle.certis.category.CategoriesScreen
 import ru.digitalhustle.certis.category.CategoriesViewModel
 import ru.digitalhustle.certis.category.CategoryApi
@@ -151,7 +154,18 @@ internal fun CertisApp(account: AccountViewModel) {
             modifier = Modifier.padding(padding),
         ) {
             composable(MainDestination.Analytics.route) {
-                SectionScreen(R.string.analytics)
+                val model: AnalyticsViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        AnalyticsViewModel(
+                            api = AnalyticsApi(account.client),
+                            currency = accountState.profile?.details?.currency ?: "RUB",
+                            onSessionExpired = account::onSessionExpired,
+                        )
+                    }
+                })
+                AnalyticsScreen(model) {
+                    navController.navigate(CategoriesRoute) { launchSingleTop = true }
+                }
             }
             composable(MainDestination.Transactions.route) {
                 val model: TransactionsViewModel = viewModel(factory = viewModelFactory {

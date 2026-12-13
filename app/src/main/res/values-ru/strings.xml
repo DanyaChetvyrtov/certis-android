@@ -157,4 +157,26 @@
     <string name="tx_missing">Запись больше недоступна. Обнови историю и повтори попытку.</string>
     <string name="tx_conflict">Операция конфликтует с состоянием счёта, категории или перевода. Обнови данные и повтори попытку.</string>
     <string name="tx_refresh">Обновить</string>
+
+    <string name="analytics_cash_flow">Денежный поток</string>
+    <string name="analytics_category_trend">Динамика расходов по категориям</string>
+    <string name="analytics_category_spending">Структура расходов</string>
+    <string name="analytics_income">Доходы</string>
+    <string name="analytics_expenses">Расходы</string>
+    <string name="analytics_net">Чистый денежный поток</string>
+    <string name="analytics_compare">Предыдущий период</string>
+    <string name="analytics_compare_failed">Не удалось загрузить предыдущий период.</string>
+    <string name="analytics_prior_series">%1$s · предыдущий период</string>
+    <string name="analytics_period">Период · %1$s</string>
+    <string name="analytics_day">День</string>
+    <string name="analytics_week">Неделя</string>
+    <string name="analytics_month">Месяц</string>
+    <string name="analytics_six_months">6 месяцев</string>
+    <string name="analytics_year">Год</string>
+    <string name="analytics_other">Прочее</string>
+    <string name="analytics_previous_point">Предыдущая точка графика</string>
+    <string name="analytics_next_point">Следующая точка графика</string>
+    <string name="analytics_slice">%1$s · %2$s</string>
+    <string name="analytics_load_failed">Не удалось загрузить график.</string>
+    <string name="analytics_empty">За этот период в выбранной валюте операций нет.</string>
 </resources>
