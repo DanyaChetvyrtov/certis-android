@@ -44,6 +44,9 @@ import ru.digitalhustle.certis.analytics.AnalyticsViewModel
 import ru.digitalhustle.certis.category.CategoriesScreen
 import ru.digitalhustle.certis.category.CategoriesViewModel
 import ru.digitalhustle.certis.category.CategoryApi
+import ru.digitalhustle.certis.goal.GoalApi
+import ru.digitalhustle.certis.goal.GoalsScreen
+import ru.digitalhustle.certis.goal.GoalsViewModel
 import ru.digitalhustle.certis.transaction.TransactionApi
 import ru.digitalhustle.certis.transaction.TransactionsScreen
 import ru.digitalhustle.certis.transaction.TransactionsViewModel
@@ -56,6 +59,7 @@ private enum class MainDestination(
     Analytics("analytics", R.string.analytics, R.drawable.nav_analytics),
     Transactions("transactions", R.string.transactions, R.drawable.nav_transfers),
     Budget("budget", R.string.budget, R.drawable.nav_budget),
+    Goals("goals", R.string.goals, R.drawable.nav_goals),
     Profile("profile", R.string.profile, R.drawable.nav_profile),
 }
 
@@ -169,6 +173,19 @@ internal fun CertisApp(
             }
             composable(MainDestination.Budget.route) {
                 SectionScreen(R.string.budget)
+            }
+            composable(MainDestination.Goals.route) {
+                val model: GoalsViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        GoalsViewModel(
+                            api = GoalApi(account.client),
+                            transactions = TransactionApi(account.client),
+                            currency = accountState.profile?.details?.currency ?: "RUB",
+                            onSessionExpired = account::onSessionExpired,
+                        )
+                    }
+                })
+                GoalsScreen(model)
             }
             composable(MainDestination.Profile.route) {
                 AccountScreen(accountState, account) {

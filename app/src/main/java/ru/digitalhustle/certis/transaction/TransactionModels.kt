@@ -15,6 +15,7 @@ internal data class TransactionAccount(
     val name: String,
     val currency: String,
     val closed: Boolean,
+    val balance: BigDecimal? = null,
 )
 
 internal data class Transaction(
